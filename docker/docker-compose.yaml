@@ -1,0 +1,83 @@
+services:
+  web:
+    image: pe10/web:1.0
+    ports:
+      - "80:80"
+    volumes:
+      - ./web:/var/www/html/
+    depends_on:
+      - bd
+      - redis
+    environment:
+      DB_HOST: bd
+      DB_USER: user1
+      DB_PASSWORD_FILE: /run/secrets/db_user_pass
+      DB_ROOT_PASSWORD_FILE: /run/secrets/db_root_pass
+    secrets:
+      - db_user_pass
+      - db_root_pass
+
+  bd:
+    image: mariadb:latest
+    expose:
+      - "3306"
+    environment:
+      MYSQL_DATABASE: db_quotes
+      MYSQL_USER: user1
+      MYSQL_PASSWORD_FILE: /run/secrets/db_user_pass
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_pass
+    volumes:
+      - ./bd:/docker-entrypoint-initdb.d
+      - ./mysql-data:/var/lib/mysql
+    secrets:
+      - db_user_pass
+      - db_root_pass
+
+  phpmyadmin:
+    image: phpmyadmin
+    depends_on:
+      - bd
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: bd
+      PMA_USER: user1
+      PMA_PASSWORD_FILE: /run/secrets/db_user_pass
+    secrets:
+      - db_user_pass
+ 
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+  
+  netdata:
+    image: netdata/netdata:stable
+    container_name: netdata
+    ports:
+      - "19999:19999"
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    volumes:
+      - netdataconfig:/etc/netdata
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+    restart: unless-stopped
+
+secrets:
+  db_user_pass:
+    file: ./secrets/user_pass.txt
+  db_root_pass:
+    file: ./secrets/root_pass.txt
+
+
+volumes: 
+  netdataconfig:
+
+
+
+

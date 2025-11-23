@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phpmyadmin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: phpmyadmin
+  template:
+    metadata:
+      labels:
+        app: phpmyadmin
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: phpmyadmin
+        image: phpmyadmin:latest
+        env:
+          - name: PMA_HOST
+            value: "bd"
+          - name: PMA_USER
+            value: "user1"
+          - name: PMA_PASSWORD_FILE
+            value: "/run/secrets/db_user_pass"
+        ports:
+          - containerPort: 80
+        volumeMounts:
+          - name: pma-secrets
+            mountPath: /run/secrets
+            readOnly: true
+      volumes:
+        - name: pma-secrets
+          secret:
+            secretName: db-secrets
+

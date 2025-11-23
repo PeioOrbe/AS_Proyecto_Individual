@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bd
+  template:
+    metadata:
+      labels:
+        app: bd
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mariadb
+          image: mariadb:latest
+          env:
+            - name: MYSQL_DATABASE
+              value: db_quotes
+            - name: MYSQL_USER
+              value: user1
+            - name: MYSQL_PASSWORD_FILE
+              value: /run/secrets/db_user_pass
+            - name: MYSQL_ROOT_PASSWORD_FILE
+              value: /run/secrets/db_root_pass
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+            - name: db-init
+              mountPath: /docker-entrypoint-initdb.d
+            - name: db-secrets
+              mountPath: /run/secrets
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: mysql-data-pvc
+        - name: db-init
+          configMap:
+            name: db-init-scripts
+        - name: db-secrets
+          secret:
+            secretName: db-secrets
+
